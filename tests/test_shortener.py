@@ -1,9 +1,34 @@
 import unittest
 
 from src.shortener import URLShortener
+from src.hash_table import HashTable, LinearHashTable
 
 
 class URLShortenerTests(unittest.TestCase):
+    def test_shortener_can_select_linear_probing_tables(self):
+        shortener = URLShortener(table_type="linear")
+
+        self.assertEqual(shortener.table_type, "linear")
+        self.assertIsInstance(shortener._url_to_code, LinearHashTable)
+        self.assertIsInstance(shortener._code_to_url, LinearHashTable)
+        code = shortener.shorten("https://linear.example")
+        self.assertEqual(shortener.expand(code), "https://linear.example")
+
+    def test_shortener_accepts_table_class_and_alias(self):
+        shortener = URLShortener(table_class=LinearHashTable)
+        self.assertEqual(shortener.table_type, "linear")
+
+    def test_switching_table_type_preserves_mappings(self):
+        shortener = URLShortener()
+        code = shortener.shorten("https://example.com")
+
+        shortener.set_table_type("linear")
+
+        self.assertEqual(shortener.table_type, "linear")
+        self.assertIsInstance(shortener._url_to_code, LinearHashTable)
+        self.assertEqual(shortener.shorten("https://example.com"), code)
+        self.assertEqual(shortener.expand(code), "https://example.com")
+
     def test_shorten_and_expand_url(self):
         shortener = URLShortener()
         code = shortener.shorten("https://example.com/path?q=1")

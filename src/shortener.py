@@ -3,14 +3,52 @@
 from urllib.parse import urlsplit
 
 from src.base62 import encode_base62
-from src.hash_table import HashTable
+from src.hash_table import HashTable, LinearHashTable
 
 
 class URLShortener:
-    def __init__(self):
-        self._url_to_code = HashTable()
-        self._code_to_url = HashTable()
+    def __init__(self, table_type="chaining", table_class=None, linear=False):
+        if table_class is not None:
+            table_type = table_class
+        if linear:
+            table_type = LinearHashTable
+        table_class = self._resolve_table_class(table_type)
+        self.table_type = "linear" if table_class is LinearHashTable else "chaining"
+        self._url_to_code = table_class()
+        self._code_to_url = table_class()
         self._next_id = 0
+
+    @staticmethod
+    def _resolve_table_class(table_type):
+        if table_type in (HashTable, "chaining", "chain", "separate_chaining"):
+            return HashTable
+        if table_type in (
+            LinearHashTable,
+            "linear",
+            "linear_probing",
+            "linear-probing",
+        ):
+            return LinearHashTable
+        raise ValueError(
+            "table_type must be 'chaining' or 'linear', or a table class"
+        )
+
+    def set_table_type(self, table_type):
+        """Switch both tables while preserving every existing mapping."""
+        table_class = self._resolve_table_class(table_type)
+        new_type = "linear" if table_class is LinearHashTable else "chaining"
+        if new_type == self.table_type:
+            return
+
+        old_url_to_code = self._url_to_code
+        old_code_to_url = self._code_to_url
+        self._url_to_code = table_class()
+        self._code_to_url = table_class()
+        for url, code in old_url_to_code.items():
+            self._url_to_code[url] = code
+        for code, url in old_code_to_url.items():
+            self._code_to_url[code] = url
+        self.table_type = new_type
 
     def shorten(self, url):
         self._validate_url(url)

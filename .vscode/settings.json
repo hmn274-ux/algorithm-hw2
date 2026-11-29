@@ -23,5 +23,6 @@
   "[python]": {
     "editor.tabSize": 4
   },
-  "makefile.configureOnOpen": false
+  "makefile.configureOnOpen": false,
+  "python-envs.defaultEnvManager": "ms-python.python:system"
 }
